@@ -7,7 +7,6 @@
   const termWindow = document.getElementById('termWindow');
   const termBackdrop = document.getElementById('termBackdrop');
   const termLauncher = document.getElementById('termLauncher');
-  const termGlitchFx = document.getElementById('termGlitchFx');
   const termMinBtn = document.getElementById('termMinBtn');
   const termMaxBtn = document.getElementById('termMaxBtn');
   const termCloseBtn = document.getElementById('termCloseBtn');
@@ -18,22 +17,6 @@
 
   const maxSvg = '<svg viewBox="0 0 10 10"><rect x="1.8" y="1.8" width="6.4" height="6.4" rx="1"/></svg>';
   const restoreSvg = '<svg viewBox="0 0 10 10"><rect x="1.5" y="3" width="5.2" height="5.2" rx="0.8"/><path d="M3.5 3V1.8h5v5H7.2"/></svg>';
-
-  const playTerminalTransition = (done) => {
-    if (!termGlitchFx) {
-      done();
-      return;
-    }
-    termGlitchFx.classList.remove('active');
-    void termGlitchFx.offsetWidth;
-    termGlitchFx.classList.add('active');
-    setTimeout(() => {
-      done();
-    }, 160);
-    setTimeout(() => {
-      termGlitchFx.classList.remove('active');
-    }, 390);
-  };
 
   const isMaximized = () => Boolean(termWindow && termWindow.classList.contains('is-maximized'));
 
@@ -46,23 +29,17 @@
 
   const closeTerminal = () => {
     if (!termWindow || !termLauncher) return;
-    if (isMaximized()) {
-      unmaximizeTerminal();
-    }
-    playTerminalTransition(() => {
-      termWindow.classList.remove('is-minimized');
-      termWindow.classList.add('is-closed');
-      termLauncher.classList.add('visible');
-    });
+    if (isMaximized()) unmaximizeTerminal();
+    termWindow.classList.remove('is-minimized');
+    termWindow.classList.add('is-closed');
+    termLauncher.classList.add('visible');
   };
 
   const openTerminal = () => {
     if (!termWindow || !termLauncher) return;
-    playTerminalTransition(() => {
-      termWindow.classList.remove('is-closed', 'is-minimized');
-      termLauncher.classList.remove('visible');
-      if (termInput) termInput.focus();
-    });
+    termWindow.classList.remove('is-closed', 'is-minimized');
+    termLauncher.classList.remove('visible');
+    if (termInput) termInput.focus();
   };
 
   if (termMinBtn && termWindow) {
@@ -167,6 +144,8 @@
     if (/^(goto|go to|scroll|cd)\s+/.test(q)) {
       const targetId = q.includes('project') || q.includes('work') ? 'projects'
         : q.includes('skill') ? 'skills'
+        : q.includes('background') || q.includes('cert') || q.includes('educ') ? 'background'
+        : q.includes('activity') || q.includes('contrib') ? 'activity'
         : q.includes('contact') || q.includes('email') ? 'contact'
         : '';
       if (targetId) {
@@ -267,6 +246,10 @@
     } else if (hasAny(q, ['email', 'contact', 'mail', 'reach', 'hire', 'message', 'apply'])) {
       appendLine('Contact:', 'accent');
       appendLine('Thank you for checking out my portfolio! You can email me at rhonyuane@gmail.com, connect on LinkedIn (https://www.linkedin.com/in/rhon-yuan-edan-63069736b), or reach me via GitHub (WaniBoogles).');
+    } else if (hasAny(q, ['cert', 'training', 'seminar', 'oracle', 'aws', 'ec-council', 'ethical hacking'])) {
+      appendLine('Trainings & Certifications:', 'accent');
+      appendLine('Completed: Oracle Java Fundamentals (Jun 2024), Best Practices & Ethical Guidelines in AI (Apr 2024).');
+      appendLine('Pending / In Progress: EC-Council Ethical Hacking Training, SAP S/4HANA Training, and AWS Certified Cloud Practitioner.');
     } else if (hasAny(q, ['school', 'college', 'sti', 'study', 'studying', 'course', 'degree', 'bsit', 'graduate', 'education'])) {
       appendLine('Education:', 'accent');
       appendLine('I am a 4th-year Bachelor of Science in Information Technology (BSIT) student at STI College Lucena, with a STEM Senior High School background.');

@@ -182,7 +182,7 @@ def verify_bundle(source_html: str, standalone_html: str) -> dict[str, object]:
         flags=re.IGNORECASE,
     )
     unresolved_patterns = (
-        ("assets/", re.compile(r"assets/")),
+        ("assets/", re.compile(r'(?<![A-Za-z0-9._/-])assets/')),
         ("js/", re.compile(r"\bjs/")),
         ("WebPortfolio_Edan.css", re.compile(r"WebPortfolio_Edan\.css")),
         ("Pixel Portrait.jpeg", re.compile(r"Pixel Portrait\.jpeg")),

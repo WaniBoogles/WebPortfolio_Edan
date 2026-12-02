@@ -5,10 +5,13 @@
 
   const getData = () => window.EdanPortfolio.data || {};
 
-  // Lightbox Modal
+  // Lightbox Modal + Gallery Navigation
   const lightbox = document.getElementById('lightbox');
   const lbImg = document.getElementById('lightboxImg');
   const lbTitle = document.getElementById('lightboxTitle');
+  const lbCounter = document.getElementById('lightboxCounter');
+  const lbPrev = document.getElementById('lightboxPrev');
+  const lbNext = document.getElementById('lightboxNext');
   const lbClose = document.getElementById('lightboxClose');
 
   // Project Extended Details Modal
@@ -31,6 +34,13 @@
   const infoModalClose = document.getElementById('infoModalClose');
 
   const allModals = [lightbox, projModal, infoModal].filter(Boolean);
+  const FOCUSABLE_SEL = 'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+  let lastFocusedEl = null;
+  let activeGallery = [];
+  let activeGalleryIdx = 0;
+
+  const getOpenModal = () => allModals.find((m) => m.classList.contains('open')) || null;
 
   const syncBodyModalState = () => {
     const anyOpen = allModals.some((m) => m.classList.contains('open'));
@@ -38,38 +48,80 @@
     document.body.classList.toggle('modal-open', anyOpen);
   };
 
-  const openLightbox = (src, alt, caption) => {
-    if (!lightbox || !lbImg || !lbTitle || !src) return false;
-    lbImg.src = src;
-    lbImg.alt = alt || '';
-    lbTitle.textContent = caption || alt || 'Preview';
+  const focusModal = (modal, preferredBtn) => {
+    if (!modal) return;
+    const target = preferredBtn || modal.querySelector(FOCUSABLE_SEL);
+    if (target && typeof target.focus === 'function') {
+      requestAnimationFrame(() => target.focus());
+    }
+  };
+
+  const restoreFocus = () => {
+    if (lastFocusedEl && typeof lastFocusedEl.focus === 'function') {
+      const el = lastFocusedEl;
+      lastFocusedEl = null;
+      requestAnimationFrame(() => el.focus());
+    }
+  };
+
+  const renderLightboxSlide = () => {
+    const item = activeGallery[activeGalleryIdx];
+    if (!item || !lbImg || !lbTitle) return;
+    lbImg.src = item.src;
+    lbImg.alt = item.alt || '';
+    lbTitle.textContent = item.caption || item.alt || 'Preview';
+
+    const multi = activeGallery.length > 1;
+    if (lbPrev) lbPrev.hidden = !multi;
+    if (lbNext) lbNext.hidden = !multi;
+    if (lbCounter) {
+      lbCounter.hidden = !multi;
+      lbCounter.textContent = multi ? `${activeGalleryIdx + 1} / ${activeGallery.length}` : '';
+    }
+  };
+
+  const stepLightbox = (delta) => {
+    if (activeGallery.length < 2) return;
+    activeGalleryIdx = (activeGalleryIdx + delta + activeGallery.length) % activeGallery.length;
+    renderLightboxSlide();
+  };
+
+  const openLightbox = (src, alt, caption, gallery, startIndex) => {
+    if (!lightbox || !lbImg || !lbTitle) return false;
+    if (Array.isArray(gallery) && gallery.length) {
+      activeGallery = gallery;
+      activeGalleryIdx = Math.max(0, Math.min(startIndex || 0, gallery.length - 1));
+    } else if (src) {
+      activeGallery = [{ src, alt: alt || '', caption: caption || alt || 'Preview' }];
+      activeGalleryIdx = 0;
+    } else {
+      return false;
+    }
+
+    if (!getOpenModal()) lastFocusedEl = document.activeElement;
+    renderLightboxSlide();
     lightbox.classList.add('open');
     syncBodyModalState();
+    focusModal(lightbox, lbClose);
     return true;
   };
 
-  const closeLightbox = () => {
-    if (!lightbox) return;
-    lightbox.classList.remove('open');
+  const closeModal = (modal) => {
+    if (!modal || !modal.classList.contains('open')) return;
+    modal.classList.remove('open');
     syncBodyModalState();
+    if (!getOpenModal()) restoreFocus();
   };
 
-  const closeProjModal = () => {
-    if (!projModal) return;
-    projModal.classList.remove('open');
-    syncBodyModalState();
-  };
-
-  const closeInfoModal = () => {
-    if (!infoModal) return;
-    infoModal.classList.remove('open');
-    syncBodyModalState();
-  };
+  const closeLightbox = () => closeModal(lightbox);
+  const closeProjModal = () => closeModal(projModal);
+  const closeInfoModal = () => closeModal(infoModal);
 
   const closeAllModals = () => {
     const wasOpen = allModals.some((m) => m.classList.contains('open'));
     allModals.forEach((m) => m.classList.remove('open'));
     syncBodyModalState();
+    if (wasOpen) restoreFocus();
     return wasOpen;
   };
 
@@ -78,6 +130,7 @@
     const item = projectDetailsData && projectDetailsData[key];
     if (!item || !projModal) return false;
 
+    if (!getOpenModal()) lastFocusedEl = document.activeElement;
     projModalTitle.textContent = item.title;
     projModalOverview.textContent = item.overview;
     projModalFeatures.innerHTML = '';
@@ -98,6 +151,7 @@
     }
     projModal.classList.add('open');
     syncBodyModalState();
+    focusModal(projModal, projModalClose);
     return true;
   };
 
@@ -106,7 +160,8 @@
     const entry = infoCatalog && infoCatalog[key];
     if (!entry || !infoModal) return false;
 
-    infoModalTitle.textContent = entry.name + ' — Overview';
+    if (!getOpenModal()) lastFocusedEl = document.activeElement;
+    infoModalTitle.textContent = entry.name + ' Overview';
     infoModalImg.src = entry.icon;
     infoModalImg.alt = entry.name + ' icon';
     infoModalName.textContent = entry.name;
@@ -115,10 +170,13 @@
     infoModalUsage.textContent = entry.usage;
     infoModal.classList.add('open');
     syncBodyModalState();
+    focusModal(infoModal, infoModalClose);
     return true;
   };
 
-  // Close buttons & backdrop outside-click dismissal
+  // Close & gallery navigation controls
+  if (lbPrev) lbPrev.addEventListener('click', () => stepLightbox(-1));
+  if (lbNext) lbNext.addEventListener('click', () => stepLightbox(1));
   if (lbClose) lbClose.addEventListener('click', closeLightbox);
   if (lightbox) {
     lightbox.addEventListener('click', (e) => {
@@ -140,7 +198,7 @@
     });
   }
 
-  // Trigger bindings for Project Details & Skill/Language Info
+  // Trigger bindings
   document.querySelectorAll('[data-project-details]').forEach((btn) => {
     btn.addEventListener('click', () => openProjectModalByKey(btn.dataset.projectDetails));
   });
@@ -149,26 +207,49 @@
     trigger.addEventListener('click', () => openInfoModalByKey(trigger.dataset.info));
   });
 
-  // Standalone GIF / direct lightbox triggers (non-slideshow containers)
-  document.querySelectorAll('[data-lightbox]').forEach((trigger) => {
-    if (trigger.classList.contains('slideshow-window')) return;
-    trigger.addEventListener('click', () => {
-      const img = trigger.tagName === 'IMG' ? trigger : trigger.querySelector('img');
-      const src = trigger.dataset.lightboxSrc || (img && img.src);
-      const alt = trigger.dataset.lightboxAlt || (img && img.alt) || '';
-      const caption = trigger.dataset.caption || trigger.dataset.lightboxCaption || alt;
-      openLightbox(src, alt, caption);
-    });
-  });
-
-  // Escape key dismissal: close open modals first, else unmaximize terminal if maximized
+  // Keyboard handling: Escape dismissal, Lightbox Left/Right navigation, and Tab focus trap
   window.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    const closedAny = closeAllModals();
-    if (!closedAny) {
-      const term = window.EdanPortfolio && window.EdanPortfolio.terminal;
-      if (term && typeof term.isMaximized === 'function' && term.isMaximized()) {
-        term.unmaximizeTerminal();
+    const openModal = getOpenModal();
+
+    if (e.key === 'Escape') {
+      const closedAny = closeAllModals();
+      if (!closedAny) {
+        const term = window.EdanPortfolio && window.EdanPortfolio.terminal;
+        if (term && typeof term.isMaximized === 'function' && term.isMaximized()) {
+          term.unmaximizeTerminal();
+        }
+      }
+      return;
+    }
+
+    if (!openModal) return;
+
+    if (openModal === lightbox && activeGallery.length > 1) {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        stepLightbox(-1);
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        stepLightbox(1);
+        return;
+      }
+    }
+
+    if (e.key === 'Tab') {
+      const focusables = Array.from(openModal.querySelectorAll(FOCUSABLE_SEL)).filter(
+        (el) => !el.hidden && el.offsetParent !== null
+      );
+      if (!focusables.length) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
       }
     }
   });
