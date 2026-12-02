@@ -207,8 +207,13 @@ body.modal-open {
 }
 
 body:has(.terminal-window.is-maximized) .site-header {
-  z-index: 10;
+  z-index: 0;
   pointer-events: none;
+}
+
+body:has(.terminal-window.is-maximized) .terminal-glitch-fx {
+  position: fixed;
+  inset: 28px;
 }
 
 /* ==========================================================================
@@ -316,7 +321,6 @@ body:has(.terminal-window.is-maximized) .site-header {
    ========================================================================== */
 .page-shell {
   position: relative;
-  z-index: 1;
   width: 100%;
   max-width: 1120px;
   min-width: 0;
@@ -499,6 +503,77 @@ body:has(.terminal-window.is-maximized) .site-header {
   justify-content: center;
   min-width: 0;
   max-width: 100%;
+}
+
+.terminal-glitch-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 160;
+  background: rgba(11, 8, 16, 0.92);
+  border-radius: var(--radius);
+  display: none;
+  grid-template-rows: repeat(8, 1fr);
+  gap: 3px;
+  padding: 6px 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.terminal-glitch-fx.active {
+  display: grid;
+  animation: termGlitchFade 0.36s steps(2, end) forwards;
+}
+
+.glitch-slice {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0 8%,
+    rgba(168, 85, 247, 0.65) 8% 34%,
+    rgba(45, 212, 191, 0.55) 34% 48%,
+    transparent 48% 62%,
+    rgba(236, 72, 153, 0.6) 62% 88%,
+    transparent 88% 100%
+  );
+  animation: glitchShift 0.36s steps(3, end) infinite;
+}
+
+.glitch-slice:nth-child(2n) {
+  background: linear-gradient(
+    90deg,
+    rgba(45, 212, 191, 0.5) 0 22%,
+    transparent 22% 45%,
+    rgba(147, 51, 234, 0.75) 45% 74%,
+    rgba(236, 72, 153, 0.45) 74% 92%,
+    transparent 92% 100%
+  );
+  animation-direction: reverse;
+}
+
+.glitch-slice:nth-child(3n) {
+  background: linear-gradient(
+    90deg,
+    transparent 0 18%,
+    rgba(192, 132, 252, 0.7) 18% 55%,
+    transparent 55% 70%,
+    rgba(45, 212, 191, 0.45) 70% 95%,
+    transparent 95% 100%
+  );
+}
+
+@keyframes glitchShift {
+  0% { transform: translateX(-14px); opacity: 0.95; }
+  35% { transform: translateX(18px); opacity: 0.85; }
+  70% { transform: translateX(-8px); opacity: 0.9; }
+  100% { transform: translateX(0); opacity: 0.2; }
+}
+
+@keyframes termGlitchFade {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 0.9; }
+  100% { opacity: 0; }
 }
 
 .terminal-backdrop {
@@ -2320,6 +2395,16 @@ svg.ext-arrow {
       <!-- Interactive Portfolio Terminal Slot -->
       <div class="terminal-slot">
         <div class="terminal-backdrop" id="termBackdrop"></div>
+        <div class="terminal-glitch-fx" id="termGlitchFx" aria-hidden="true">
+          <div class="glitch-slice"></div>
+          <div class="glitch-slice"></div>
+          <div class="glitch-slice"></div>
+          <div class="glitch-slice"></div>
+          <div class="glitch-slice"></div>
+          <div class="glitch-slice"></div>
+          <div class="glitch-slice"></div>
+          <div class="glitch-slice"></div>
+        </div>
 
         <div class="terminal-window" id="termWindow" aria-label="Interactive portfolio terminal">
           <div class="terminal-titlebar">
@@ -3616,6 +3701,7 @@ svg.ext-arrow {
   const termWindow = document.getElementById('termWindow');
   const termBackdrop = document.getElementById('termBackdrop');
   const termLauncher = document.getElementById('termLauncher');
+  const termGlitchFx = document.getElementById('termGlitchFx');
   const termMinBtn = document.getElementById('termMinBtn');
   const termMaxBtn = document.getElementById('termMaxBtn');
   const termCloseBtn = document.getElementById('termCloseBtn');
@@ -3627,53 +3713,84 @@ svg.ext-arrow {
   const maxSvg = '<svg viewBox="0 0 10 10"><rect x="1.8" y="1.8" width="6.4" height="6.4" rx="1"/></svg>';
   const restoreSvg = '<svg viewBox="0 0 10 10"><rect x="1.5" y="3" width="5.2" height="5.2" rx="0.8"/><path d="M3.5 3V1.8h5v5H7.2"/></svg>';
 
+  const playTerminalTransition = (done) => {
+    if (!termGlitchFx) {
+      done();
+      return;
+    }
+    termGlitchFx.classList.remove('active');
+    void termGlitchFx.offsetWidth;
+    termGlitchFx.classList.add('active');
+    setTimeout(() => {
+      done();
+    }, 150);
+    setTimeout(() => {
+      termGlitchFx.classList.remove('active');
+    }, 370);
+  };
+
   const isMaximized = () => Boolean(termWindow && termWindow.classList.contains('is-maximized'));
 
-  const unmaximizeTerminal = () => {
+  const unmaximizeTerminal = (withGlitch) => {
     if (!isMaximized()) return;
-    termWindow.classList.remove('is-maximized');
-    if (termBackdrop) termBackdrop.classList.remove('open');
-    if (termMaxBtn) termMaxBtn.innerHTML = maxSvg;
+    const apply = () => {
+      termWindow.classList.remove('is-maximized');
+      if (termBackdrop) termBackdrop.classList.remove('open');
+      if (termMaxBtn) termMaxBtn.innerHTML = maxSvg;
+    };
+    if (withGlitch) {
+      playTerminalTransition(apply);
+    } else {
+      apply();
+    }
   };
 
   const closeTerminal = () => {
     if (!termWindow || !termLauncher) return;
-    if (isMaximized()) unmaximizeTerminal();
-    termWindow.classList.remove('is-minimized');
-    termWindow.classList.add('is-closed');
-    termLauncher.classList.add('visible');
+    if (isMaximized()) unmaximizeTerminal(false);
+    playTerminalTransition(() => {
+      termWindow.classList.remove('is-minimized');
+      termWindow.classList.add('is-closed');
+      termLauncher.classList.add('visible');
+    });
   };
 
   const openTerminal = () => {
     if (!termWindow || !termLauncher) return;
-    termWindow.classList.remove('is-closed', 'is-minimized');
-    termLauncher.classList.remove('visible');
-    if (termInput) termInput.focus();
+    playTerminalTransition(() => {
+      termWindow.classList.remove('is-closed', 'is-minimized');
+      termLauncher.classList.remove('visible');
+      if (termInput) termInput.focus();
+    });
   };
 
   if (termMinBtn && termWindow) {
     termMinBtn.addEventListener('click', () => {
-      if (isMaximized()) {
-        unmaximizeTerminal();
-      }
-      termWindow.classList.toggle('is-minimized');
+      playTerminalTransition(() => {
+        if (isMaximized()) {
+          unmaximizeTerminal(false);
+        }
+        termWindow.classList.toggle('is-minimized');
+      });
     });
   }
 
   if (termMaxBtn && termWindow) {
     termMaxBtn.addEventListener('click', () => {
-      termWindow.classList.remove('is-minimized');
       const willMax = !termWindow.classList.contains('is-maximized');
-      termWindow.classList.toggle('is-maximized', willMax);
-      if (termBackdrop) termBackdrop.classList.toggle('open', willMax);
-      termMaxBtn.innerHTML = willMax ? restoreSvg : maxSvg;
-      if (termInput) termInput.focus();
+      playTerminalTransition(() => {
+        termWindow.classList.remove('is-minimized');
+        termWindow.classList.toggle('is-maximized', willMax);
+        if (termBackdrop) termBackdrop.classList.toggle('open', willMax);
+        termMaxBtn.innerHTML = willMax ? restoreSvg : maxSvg;
+        if (termInput) termInput.focus();
+      });
     });
   }
 
   if (termCloseBtn) termCloseBtn.addEventListener('click', closeTerminal);
   if (termBackdrop) {
-    termBackdrop.addEventListener('click', unmaximizeTerminal);
+    termBackdrop.addEventListener('click', () => unmaximizeTerminal(true));
   }
   if (termLauncher) termLauncher.addEventListener('click', openTerminal);
 

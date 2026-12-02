@@ -7,6 +7,7 @@
   const termWindow = document.getElementById('termWindow');
   const termBackdrop = document.getElementById('termBackdrop');
   const termLauncher = document.getElementById('termLauncher');
+  const termGlitchFx = document.getElementById('termGlitchFx');
   const termMinBtn = document.getElementById('termMinBtn');
   const termMaxBtn = document.getElementById('termMaxBtn');
   const termCloseBtn = document.getElementById('termCloseBtn');
@@ -18,53 +19,84 @@
   const maxSvg = '<svg viewBox="0 0 10 10"><rect x="1.8" y="1.8" width="6.4" height="6.4" rx="1"/></svg>';
   const restoreSvg = '<svg viewBox="0 0 10 10"><rect x="1.5" y="3" width="5.2" height="5.2" rx="0.8"/><path d="M3.5 3V1.8h5v5H7.2"/></svg>';
 
+  const playTerminalTransition = (done) => {
+    if (!termGlitchFx) {
+      done();
+      return;
+    }
+    termGlitchFx.classList.remove('active');
+    void termGlitchFx.offsetWidth;
+    termGlitchFx.classList.add('active');
+    setTimeout(() => {
+      done();
+    }, 150);
+    setTimeout(() => {
+      termGlitchFx.classList.remove('active');
+    }, 370);
+  };
+
   const isMaximized = () => Boolean(termWindow && termWindow.classList.contains('is-maximized'));
 
-  const unmaximizeTerminal = () => {
+  const unmaximizeTerminal = (withGlitch) => {
     if (!isMaximized()) return;
-    termWindow.classList.remove('is-maximized');
-    if (termBackdrop) termBackdrop.classList.remove('open');
-    if (termMaxBtn) termMaxBtn.innerHTML = maxSvg;
+    const apply = () => {
+      termWindow.classList.remove('is-maximized');
+      if (termBackdrop) termBackdrop.classList.remove('open');
+      if (termMaxBtn) termMaxBtn.innerHTML = maxSvg;
+    };
+    if (withGlitch) {
+      playTerminalTransition(apply);
+    } else {
+      apply();
+    }
   };
 
   const closeTerminal = () => {
     if (!termWindow || !termLauncher) return;
-    if (isMaximized()) unmaximizeTerminal();
-    termWindow.classList.remove('is-minimized');
-    termWindow.classList.add('is-closed');
-    termLauncher.classList.add('visible');
+    if (isMaximized()) unmaximizeTerminal(false);
+    playTerminalTransition(() => {
+      termWindow.classList.remove('is-minimized');
+      termWindow.classList.add('is-closed');
+      termLauncher.classList.add('visible');
+    });
   };
 
   const openTerminal = () => {
     if (!termWindow || !termLauncher) return;
-    termWindow.classList.remove('is-closed', 'is-minimized');
-    termLauncher.classList.remove('visible');
-    if (termInput) termInput.focus();
+    playTerminalTransition(() => {
+      termWindow.classList.remove('is-closed', 'is-minimized');
+      termLauncher.classList.remove('visible');
+      if (termInput) termInput.focus();
+    });
   };
 
   if (termMinBtn && termWindow) {
     termMinBtn.addEventListener('click', () => {
-      if (isMaximized()) {
-        unmaximizeTerminal();
-      }
-      termWindow.classList.toggle('is-minimized');
+      playTerminalTransition(() => {
+        if (isMaximized()) {
+          unmaximizeTerminal(false);
+        }
+        termWindow.classList.toggle('is-minimized');
+      });
     });
   }
 
   if (termMaxBtn && termWindow) {
     termMaxBtn.addEventListener('click', () => {
-      termWindow.classList.remove('is-minimized');
       const willMax = !termWindow.classList.contains('is-maximized');
-      termWindow.classList.toggle('is-maximized', willMax);
-      if (termBackdrop) termBackdrop.classList.toggle('open', willMax);
-      termMaxBtn.innerHTML = willMax ? restoreSvg : maxSvg;
-      if (termInput) termInput.focus();
+      playTerminalTransition(() => {
+        termWindow.classList.remove('is-minimized');
+        termWindow.classList.toggle('is-maximized', willMax);
+        if (termBackdrop) termBackdrop.classList.toggle('open', willMax);
+        termMaxBtn.innerHTML = willMax ? restoreSvg : maxSvg;
+        if (termInput) termInput.focus();
+      });
     });
   }
 
   if (termCloseBtn) termCloseBtn.addEventListener('click', closeTerminal);
   if (termBackdrop) {
-    termBackdrop.addEventListener('click', unmaximizeTerminal);
+    termBackdrop.addEventListener('click', () => unmaximizeTerminal(true));
   }
   if (termLauncher) termLauncher.addEventListener('click', openTerminal);
 
