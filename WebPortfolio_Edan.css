@@ -83,15 +83,46 @@ body.modal-open {
 }
 
 /* ==========================================================================
-   BACKGROUND TRACE LINES CANVAS
+   ARCHITECTURAL DOT MATRIX + SUBTLE CURSOR SPOTLIGHT BACKGROUND
    ========================================================================== */
-.it-lines-canvas {
+.dot-matrix-bg {
   position: fixed;
   inset: 0;
-  width: 100vw;
-  height: 100vh;
   pointer-events: none;
   z-index: 0;
+  overflow: hidden;
+  --mx: 50%;
+  --my: 24%;
+}
+
+.dot-matrix-base {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(ellipse 85% 80% at 50% 35%, #000 40%, transparent 100%);
+  mask-image: radial-gradient(ellipse 85% 80% at 50% 35%, #000 40%, transparent 100%);
+}
+
+.dot-matrix-glow {
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(circle, rgba(192, 132, 252, 0.36) 1.15px, transparent 1.15px);
+  background-size: 24px 24px;
+  -webkit-mask-image: radial-gradient(240px circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 100%);
+  mask-image: radial-gradient(240px circle at var(--mx) var(--my), #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 100%);
+  opacity: 0.72;
+  transition: opacity 0.35s ease;
+}
+
+.dot-matrix-bg.is-ambient .dot-matrix-glow {
+  animation: dotAmbientDrift 16s ease-in-out infinite alternate;
+}
+
+@keyframes dotAmbientDrift {
+  0% { opacity: 0.42; transform: translate3d(-18px, -10px, 0); }
+  50% { opacity: 0.68; transform: translate3d(22px, 14px, 0); }
+  100% { opacity: 0.48; transform: translate3d(-10px, 18px, 0); }
 }
 
 body:has(.terminal-window.is-maximized) .site-header {
@@ -2166,7 +2197,7 @@ svg.ext-arrow {
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .it-lines-canvas { display: none; }
+  .dot-matrix-bg.is-ambient .dot-matrix-glow { animation: none; }
   .status-dot, .gh-status-dot { animation: none; }
 }
 
@@ -2181,7 +2212,7 @@ svg.ext-arrow {
     text-shadow: none !important;
   }
 
-  .it-lines-canvas,
+  .dot-matrix-bg,
   .site-header,
   .terminal-slot,
   .kindergarten-ledge,
