@@ -4221,6 +4221,7 @@ svg.ext-arrow {
   const USERNAME = 'WaniBoogles';
   const CONTRIB_API = `https://github-contributions-api.jogruber.de/v4/${USERNAME}?y=last`;
   const EVENTS_API = `https://api.github.com/users/${USERNAME}/events/public?per_page=15`;
+  const REPOS_API = `https://api.github.com/users/${USERNAME}/repos?sort=pushed&per_page=5`;
   const CACHE_KEY = 'edan_gh_contrib_v1';
 
   const gridEl = document.getElementById('ghHeatmapGrid');
@@ -4413,9 +4414,10 @@ svg.ext-arrow {
 
     try {
       const bust = `&_t=${Date.now()}`;
-      const [contribRes, eventsRes] = await Promise.allSettled([
+      const [contribRes, eventsRes, reposRes] = await Promise.allSettled([
         fetch(CONTRIB_API + bust, { cache: 'no-store' }),
-        fetch(EVENTS_API, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
+        fetch(EVENTS_API + bust, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } }),
+        fetch(REPOS_API + bust, { cache: 'no-store', headers: { Accept: 'application/vnd.github+json' } })
       ]);
 
       if (contribRes.status !== 'fulfilled' || !contribRes.value.ok) {
@@ -4429,6 +4431,16 @@ svg.ext-arrow {
         : contributions.reduce((s, c) => s + (Number(c.count) || 0), 0);
 
       let latestPushInfo = null;
+      const updateLatestPush = (repoName, isoAt) => {
+        if (!repoName || !isoAt) return;
+        const ts = new Date(isoAt).getTime();
+        if (Number.isNaN(ts)) return;
+        const prevTs = latestPushInfo && latestPushInfo.at ? new Date(latestPushInfo.at).getTime() : 0;
+        if (!latestPushInfo || ts > prevTs) {
+          latestPushInfo = { repo: repoName, at: isoAt };
+        }
+      };
+
       if (eventsRes.status === 'fulfilled' && eventsRes.value.ok) {
         const events = await eventsRes.value.json();
         if (Array.isArray(events)) {
@@ -4436,10 +4448,7 @@ svg.ext-arrow {
           if (pushEvent) {
             const repoFull = (pushEvent.repo && pushEvent.repo.name) || '';
             const shortRepo = repoFull.includes('/') ? repoFull.split('/').pop() : repoFull;
-            latestPushInfo = {
-              repo: shortRepo || USERNAME,
-              at: pushEvent.created_at || ''
-            };
+            updateLatestPush(shortRepo || USERNAME, pushEvent.created_at || '');
 
             // Real-time boost: if a push happened today and the cached graph hasn't caught up yet
             const pushDay = (pushEvent.created_at || '').slice(0, 10);
@@ -4453,6 +4462,19 @@ svg.ext-arrow {
               todayCell.level = levelForCount(commitsToday);
               totalCount += delta;
             }
+          }
+        }
+      }
+
+      // GitHub's public events endpoint can lag or omit force-pushes; repos?sort=pushed is real-time
+      if (reposRes.status === 'fulfilled' && reposRes.value.ok) {
+        const repos = await reposRes.value.json();
+        if (Array.isArray(repos) && repos.length) {
+          const freshest = repos
+            .filter((r) => r && r.name && r.pushed_at)
+            .sort((a, b) => new Date(b.pushed_at).getTime() - new Date(a.pushed_at).getTime())[0];
+          if (freshest) {
+            updateLatestPush(freshest.name, freshest.pushed_at);
           }
         }
       }
