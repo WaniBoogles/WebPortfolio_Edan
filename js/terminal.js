@@ -227,9 +227,9 @@
       }
     } else if (hasAny(q, ['crystal', 'gem', 'steven', 'game', 'canvas', 'map', 'main menu', 'startup'])) {
       if (hasAny(q, ['why', 'double', 'offline', 'mint', 'linux'])) {
-        reply('Crystal Gems! (Design):', "I made Crystal Gems! completely self-contained in HTML5, CSS3, and JavaScript so I can launch it on Linux Mint just by double-tapping the file, with Web Audio synthesis and zero external installs.", 'crystal');
+        reply('Crystal Gems! (Design):', "I made Crystal Gems! completely self-contained in HTML5, CSS3, and JavaScript so I can launch it on Linux Mint just by double-tapping the file, with Web Audio synthesis, 13 soundtrack themes, and zero external installs.", 'crystal');
       } else {
-        reply('Crystal Gems!:', "Crystal Gems! is a Steven Universe-inspired 2D HTML5 game I built to launch cleanly on Linux Mint, featuring a custom startup splash, a warm yet mature main menu, synthesized audio, and playable stage maps.", 'crystal');
+        reply('Crystal Gems!:', "Crystal Gems! is a Steven Universe-inspired 2D HTML5 game built to launch cleanly on Linux Mint. It features 10 playable Crystal Gems, 9 Canon Fusions with HD sprite sheets and 6-frame enemy kinematics, 4 game modes (10-episode Story Mode, Endless Arcade Rush, Versus 1v1, Practice Dojo with combo trials), an expanded J/K/L/I/U/V combat kit with Gem Surge and Ultimate cut-ins, Lapis Lazuli's animated water wings, and synthesized Web Audio with 13 soundtrack themes.", 'crystal');
       }
     } else if (hasAny(q, ['amethyx', 'ai assistant', 'assistant', 'rag', 'sqlite', 'cloudflare', 'relay', 'android', 'apk', 'imagine', 'voice', 'groq', 'gemini', 'multimodal'])) {
       if (hasAny(q, ['android', 'apk', 'relay', 'cloudflare', 'public', 'key', 'vault', 'security', 'sync'])) {
@@ -243,7 +243,7 @@
       appendLine('My Works:', 'accent');
       appendLine('1) Amethyx AI [Python, JavaScript, HTML/CSS, Java (Android), SQLite, Cloudflare Workers]: Cross-platform multimodal AI assistant for Linux, Windows (.exe), and Android (.apk) with local RAG, Groq/Gemini routing, voice dictation, and /imagine.');
       appendLine('2) SchedSTI [C#, .NET Framework]: Role-based scheduling desktop app for regular schedules, time slots, and room allocations across Windows and Linux.');
-      appendLine('3) Crystal Gems! [HTML5, CSS3, JavaScript]: Offline 2D browser game built for Linux Mint with a startup screen, main menu, synthesized audio, and stage maps.');
+      appendLine('3) Crystal Gems! [HTML5, CSS3, JavaScript]: Offline 2D HTML5 game for Linux Mint with 10 playable Crystal Gems, 9 Canon Fusions, 4 game modes (Story, Endless Arcade Rush, Versus 1v1, Practice Dojo), J/K/L/I/U/V combat with Gem Surge & Ultimate cut-ins, and synthesized Web Audio with 13 themes.');
     } else if (hasAny(q, ['python'])) {
       appendLine('Python:', 'accent');
       appendLine('I use Python for scripting, logical problem-solving, and powering the local backend and SQLite RAG engine of Amethyx AI, alongside project work in C# (.NET Framework), Java, and HTML5/CSS3/JS.');

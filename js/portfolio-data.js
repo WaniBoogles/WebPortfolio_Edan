@@ -18,12 +18,12 @@
     },
     crystal: {
       title: 'Crystal Gems! — Project Overview',
-      overview: 'A self-contained, offline 2D browser game inspired by Steven Universe and built to launch on Linux Mint with a simple double-click, requiring no external servers, installs, or dependencies.',
+      overview: 'A self-contained, offline 2D HTML5 game inspired by Steven Universe and built to launch on Linux Mint with a simple double-click, requiring no external servers, installs, or dependencies.',
       features: [
-        ['Zero-Install Offline Architecture:', 'Runs directly from local HTML5, CSS3, and JavaScript files in any modern browser on Linux Mint or Windows.'],
-        ['Custom Startup & Main Menu:', 'Features a themed startup splash sequence and a warm, mature menu interface tailored for smooth keyboard and mouse interaction.'],
-        ['Synthesized Web Audio:', 'Generates sound effects and background audio cues natively via the Web Audio API without external audio packages.'],
-        ['Playable Stage Maps:', 'Interactive stage selection map and 2D canvas gameplay with clean frame updates and state management.']
+        ['10 Playable Gems & 9 Canon Fusions:', 'Features 10 playable Crystal Gems and 9 Canon Fusions rendered with HD sprite sheets, 6-frame enemy kinematics, and Lapis Lazuli\'s animated water wings.'],
+        ['4 Complete Game Modes:', 'Play through Story Mode across 10 painted episodes, Endless Arcade Rush, Versus 1v1, or Practice Dojo with guided combo trials.'],
+        ['Expanded Combat Kit & Cut-Ins:', 'Responsive J/K/L/I/U/V combat kit with Gem Surge transformations and full-screen Ultimate cut-in sequences.'],
+        ['Synthesized Web Audio & 13 Themes:', 'Generates sound effects and 13 distinct soundtrack themes natively via the Web Audio API without external audio packages.']
       ],
       note: 'Open-source fan-made project on GitHub.',
       repo: 'https://github.com/WaniBoogles/Crystal-Gems-Fan-made-game-'
